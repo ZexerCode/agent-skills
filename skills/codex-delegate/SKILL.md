@@ -7,7 +7,7 @@ description: Hand implementation work to the OpenAI Codex CLI as a sub-agent, th
 
 You stay the lead: you plan, write the briefs, review the results and decide what lands. Codex does the hands-on work through `codex exec`.
 
-Every run goes through `scripts/codex_delegate.py` (Python 3.9+, standard library only). It starts Codex with the right flags, keeps the brief, the event stream and Codex's final report, and remembers the session so you can send follow-ups.
+Every run goes through `scripts/codex_delegate.py` (Python 3.10+, standard library only). It starts Codex with the right flags, keeps the brief, the event stream and Codex's final report, and remembers the session so you can send follow-ups.
 
 ```
 python3 <skill-dir>/scripts/codex_delegate.py <command> ...

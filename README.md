@@ -37,7 +37,7 @@ Copy-Item -Recurse agent-skills\skills\codex-delegate $HOME\.claude\skills\
 
 Claude plans the work and writes a brief for each task. Codex carries it out with `codex exec`, either in place or in its own git worktree. Claude then reads the diff, runs the checks and merges what passes.
 
-Requirements: the [Codex CLI](https://github.com/openai/codex), signed in; git; Python 3.9 or newer.
+Requirements: the [Codex CLI](https://github.com/openai/codex), signed in; git; Python 3.10 or newer.
 
 Things to ask for:
 
