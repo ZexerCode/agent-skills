@@ -60,9 +60,9 @@ Run data is kept inside the repository's `.git` folder, and worktrees are create
 
 ## premium-web-design
 
-Most AI-built sites look alike because every choice is a default: Inter, a purple gradient, three feature cards, "Unlock the power of". This skill makes Claude pick a direction first (seven of them, from dark atmospheric pages to Swiss gallery layouts), set real tokens for type, color and motion, build one signature moment, and write copy that sounds like a person.
+Most AI-built sites look alike because every choice is a default: Inter, a purple gradient, three feature cards, "Unlock the power of". The newer dark version is no better: an empty black hero, a colored glow in the corner, drifting dots and a glowing dot as the logo. This skill makes Claude pick a direction first (seven of them, from dark atmospheric pages to Swiss gallery layouts), put one real visual subject on the first screen, set real tokens for type, color and motion, build one signature moment, and write copy that sounds like a person.
 
-It ships with `slop_check.py`, a scanner for HTML, CSS, JSX/TSX, Vue, Svelte and Astro that scores a project from 0 to 100 on patterns such as purple gradients, gradient text, blurred blobs, emoji icons, template section stacks, invented social proof and stock phrases in English and Turkish, and lists missing craft details like reduced-motion support and focus styles.
+It ships with `slop_check.py`, a scanner for HTML, CSS, JSX/TSX, Vue, Svelte and Astro that scores a project from 0 to 100 on patterns such as purple gradients, gradient text, tinted glows, particle dust, dot logos, pages with no visual subject, blurred blobs, emoji icons, template section stacks, invented social proof and stock phrases in English and Turkish, and lists missing craft details like reduced-motion support and focus styles.
 
 Things to ask for:
 

@@ -53,7 +53,7 @@ CLEAN_PAGE = """<!doctype html>
 <style>
 :root { --bg: #0a0a0b; --text: #ededeb; }
 body { font-family: "Geist", sans-serif; background: var(--bg); color: var(--text); }
-.glow { background: radial-gradient(600px circle at 50% 30%, rgb(120 150 210 / .12), transparent 60%); }
+.glow { background: radial-gradient(600px circle at 50% 30%, rgb(255 255 255 / .06), transparent 60%); }
 h1 { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -.04em; text-wrap: balance; }
 ::selection { background: #c8ff3d; }
 :focus-visible { outline: 2px solid #c8ff3d; }
@@ -63,6 +63,7 @@ h1 { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -.04em; tex
 </head>
 <body>
 <h1>We design packaging for coffee roasters</h1>
+<img src="/work/tin-04.jpg" alt="Coffee tin for Kahve Durağı" width="1200" height="800">
 <p>Since 2019, 38 roasters in Izmir and Ankara. Arrows → and ticks ✓ are fine.</p>
 <a href="/work">See the work</a>
 </body>
@@ -193,6 +194,58 @@ class DetectionTests(SlopCheckTestCase):
         self.write("blob.css", ".blob { filter: blur(120px); }\n.big { filter: blur(5rem); }\n")
         hits = next(item for item in self.scan()["findings"] if item["rule"] == "blur-blob")["hits"]
         self.assertEqual(len(hits), 2)
+
+    def test_tinted_glows_are_flagged(self):
+        self.write("neutral.css", ".a { background: radial-gradient(circle at 50% 0, rgb(255 255 255 / .06), transparent); }\n"
+                   ".b { box-shadow: 0 0 0 3px rgb(255 181 71 / .4); }\n.c { box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }\n")
+        self.assertNotIn("glow", self.rules(self.scan()))
+        self.write("tinted.css", ".hero { background: radial-gradient(900px 600px at 80% -10%, rgb(255 181 71 / .08), transparent 62%); }\n"
+                   ".card { box-shadow: 0 0 24px rgba(16, 185, 129, .45); }\n"
+                   ".halo { background: radial-gradient(circle, color-mix(in oklab, var(--accent) 30%, transparent), transparent); }\n")
+        self.write("purple.css", ".p { background: radial-gradient(circle, #8b5cf6, transparent); }\n")
+        report = self.scan()
+        hits = next(item for item in report["findings"] if item["rule"] == "glow")["hits"]
+        self.assertEqual([Path(hit["path"]).name for hit in hits], ["tinted.css"] * 3)
+        self.assertIn("ai-gradient", self.rules(report))
+
+    def test_dot_logos_are_flagged(self):
+        self.write("ok.css", ".avatar { width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }\n")
+        self.write("ok.html", '<a class="logo" href="/"><svg viewBox="0 0 120 32" width="120"></svg></a>\n')
+        self.assertNotIn("glow-dot", self.rules(self.scan()))
+        self.write("dot.css", ".mark i {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  box-shadow: 0 0 0 4px rgb(255 181 71 / .14);\n}\n")
+        self.write("logo.html", '<a class="mark" href="#"><i></i>liman</a>\n')
+        self.write("live.jsx", 'export const Live = () => <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />;\n')
+        hits = next(item for item in self.scan()["findings"] if item["rule"] == "glow-dot")["hits"]
+        self.assertEqual(sorted(Path(hit["path"]).name for hit in hits), ["dot.css", "live.jsx", "logo.html"])
+
+    def test_particle_dust_is_flagged(self):
+        self.write("scene.js", 'const gl = canvas.getContext("webgl2");\nrequestAnimationFrame(draw);\n')
+        self.assertNotIn("particles", self.rules(self.scan()))
+        self.write("dust.js", 'const context = canvas.getContext("2d");\n'
+                   "const points = Array.from({ length: 140 }, () => ({ x: Math.random() * width }));\n"
+                   "const frame = () => { points.forEach((p) => context.fillRect(p.x, p.y, 1, 1)); requestAnimationFrame(frame); };\n")
+        self.write("lib.ts", 'import { loadFull } from "tsparticles";\n')
+        hits = next(item for item in self.scan()["findings"] if item["rule"] == "particles")["hits"]
+        self.assertEqual(sorted((Path(hit["path"]).name, hit["line"]) for hit in hits), [("dust.js", 1), ("lib.ts", 1)])
+
+    def test_pages_need_a_visual_subject(self):
+        grain = "<style>body::after { background-image: url(\"data:image/svg+xml,%3Csvg filter='url(%23n)'%3E\"); }</style>\n"
+        icon = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14"/></svg>\n'
+        cases = {
+            "text": ("<body><h1>Hello</h1></body>\n", True),
+            "grain": (f"<body>{grain}<h1>Hello</h1></body>\n", True),
+            "icon": (f"<body><h1>Hello</h1>{icon}</body>\n", True),
+            "photo": ('<body><h1>Hello</h1><img src="harbor.jpg" alt="Harbor"></body>\n', False),
+            "artwork": ('<body><svg viewBox="0 0 1200 800"><path d="M0 0L10 10"/></svg></body>\n', False),
+            "cover": ("<body><section class=\"hero\"></section><style>.hero { background: url('/img/kordon.jpg') center / cover; }</style></body>\n", False),
+            "sketch": ("<body><canvas></canvas></body>\n", False),
+        }
+        for name, (content, flagged) in cases.items():
+            page = self.write(f"{name}/index.html", content)
+            with self.subTest(name):
+                self.assertEqual("no-visual" in self.rules(self.scan(page)), flagged)
+        component = self.write("component/Button.jsx", "export const Button = () => <button>Send</button>;\n")
+        self.assertNotIn("no-visual", self.rules(self.scan(component)))
 
     def test_slop_ignore_skips_a_line(self):
         self.write("index.html", '<p>Lorem ipsum dolor sit amet</p> <span hidden>slop-ignore</span>\n<h1 class="bg-clip-text">x</h1>\n')

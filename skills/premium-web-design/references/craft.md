@@ -93,7 +93,24 @@ body::after {
 }
 ```
 
+## Scanlines
+
+A quieter alternative to grain for terminal and telemetry pages.
+
+```css
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / .025) 0 1px, transparent 1px 3px);
+}
+```
+
 ## Cursor spotlight
+
+A supporting detail over a page that already has a subject. Keep it neutral; a tinted glow is one of the clearest AI tells.
 
 ```css
 .spotlight {
@@ -101,7 +118,7 @@ body::after {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(600px circle at var(--x, 50%) var(--y, 30%), rgb(120 150 210 / .12), transparent 60%);
+  background: radial-gradient(600px circle at var(--x, 50%) var(--y, 30%), rgb(255 255 255 / .05), transparent 60%);
 }
 ```
 
@@ -127,6 +144,8 @@ if (spot && matchMedia("(pointer: fine)").matches) {
 ```
 
 ## Floating pill navigation
+
+Use it when a photo, video or scene scrolls behind the nav. Over a flat page, plain text links look better.
 
 ```css
 .nav {
@@ -368,63 +387,91 @@ if (gate) {
 }
 ```
 
-## Drifting particles
+## Photo hero
 
-A light canvas atmosphere without WebGL. Keep the count low and the color close to the text color.
+The fastest way out of the AI look is one strong, specific photograph. Crop it hard, grade it toward the palette, and put the type where the image leaves room.
 
 ```html
-<canvas class="field" aria-hidden="true"></canvas>
+<header class="hero">
+  <img class="hero-image" src="/img/pier-dusk.jpg" alt="Ferry leaving the pier at dusk" width="2400" height="1600" fetchpriority="high">
+  <div class="hero-copy">
+    <h1>Short, specific headline.</h1>
+  </div>
+  <p class="hero-credit label">Photo: Name Surname</p>
+</header>
 ```
 
 ```css
-.field {
-  position: fixed;
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  min-height: 100svh;
+  padding: clamp(20px, 4vw, 48px);
+  overflow: hidden;
+}
+
+.hero-image {
+  position: absolute;
   inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
-  z-index: 0;
-  pointer-events: none;
+  object-fit: cover;
+  object-position: 50% 60%;
+  filter: grayscale(.3) contrast(1.08) brightness(.8);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(0 0 0 / .5), transparent 28%, transparent 50%, rgb(0 0 0 / .8));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-image {
+    animation: settle 18s var(--ease-out) both;
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 1.08;
+  }
 }
 ```
 
-```js
-const canvas = document.querySelector("canvas.field");
-if (canvas && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const context = canvas.getContext("2d");
-  const points = [];
-  let width = 0;
-  let height = 0;
-  const resize = () => {
-    const ratio = Math.min(devicePixelRatio, 2);
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  };
-  resize();
-  addEventListener("resize", resize);
-  for (let index = 0; index < 140; index += 1) {
-    points.push({ x: Math.random() * width, y: Math.random() * height, speed: .15 + Math.random() * .5, size: .3 + Math.random() * 1.4 });
-  }
-  const frame = () => {
-    context.clearRect(0, 0, width, height);
-    for (const point of points) {
-      point.y -= point.speed;
-      point.x += Math.sin(point.y / 60) * .2;
-      if (point.y < -4) {
-        point.y = height + 4;
-        point.x = Math.random() * width;
-      }
-      context.globalAlpha = .25 + point.size / 3;
-      context.fillStyle = "#e8e6e1";
-      context.fillRect(point.x, point.y, point.size, point.size);
-    }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+Use the same filter on every photo on the page so they read as one set. Without the client's own photos, a free licensed one (Unsplash, Pexels) picked for this exact place or product works; credit it.
+
+## Wordmark
+
+The logo is set, not decorated. One characterful face, tuned spacing, maybe a small registered mark or a superscript.
+
+```html
+<a class="wordmark" href="/" aria-label="Liman, home">Liman<sup>İZM</sup></a>
+```
+
+```css
+.wordmark {
+  color: var(--text);
+  font: italic 400 1.75rem / 1 "Instrument Serif", serif;
+  letter-spacing: -.01em;
+  text-decoration: none;
+}
+
+.wordmark sup {
+  margin-left: .3em;
+  font: 500 .55rem / 1 var(--font-mono);
+  font-style: normal;
+  letter-spacing: .12em;
+  vertical-align: super;
 }
 ```
+
+For a hero-sized logo with a material look (chrome, glass, stone, blackletter), render it as an image or a 3D model. Gradients clipped to text look cheap.
 
 ## Head essentials
 

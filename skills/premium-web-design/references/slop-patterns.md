@@ -6,9 +6,13 @@ The patterns that make a page read as AI-generated, and what to do instead. The 
 
 | Pattern | Rule | Do instead |
 |---|---|---|
-| Purple, violet or pink gradients on backgrounds and buttons | `ai-gradient` | One brand hue, flat surfaces, light from a single soft radial glow |
+| First screen with only text on a dark gradient | `no-visual` | A photo, render, video, the product, a crafted wordmark or live data |
+| Accent-colored radial glow in a corner or behind the hero, neon shadows | `glow` | A flat base; light comes from the photo, render or shader |
+| Colored dot with a halo in front of the brand name | `glow-dot` | A wordmark with character: distinctive face, custom lettering, drawn mark |
+| Random dots or stars drifting across the page | `particles` | A real visual subject, or a shader with a specific form |
+| Purple, violet or pink gradients on backgrounds and buttons | `ai-gradient` | One brand hue, flat surfaces, light from the image itself |
 | Gradient-filled headline text | `gradient-text` | Solid type; weight, size and tracking create emphasis |
-| Floating blurred color blobs behind the hero | `blur-blob` | Grain, one light source, a real visual or nothing |
+| Floating blurred color blobs behind the hero | `blur-blob` | Grain and a real visual |
 | Every surface a `rounded-2xl` card with a large shadow | `soft-cards` | One radius language, hairline borders, spacing as structure |
 | Backdrop blur on most elements | `glass-overload` | Glass for a single floating layer, usually the nav |
 | Every card scales or lifts on hover | `hover-lift` | Hover changes color or reveals detail; motion only where it informs |
@@ -20,7 +24,8 @@ The patterns that make a page read as AI-generated, and what to do instead. The 
 | Tilted dashboard screenshot in the hero | | Show the product honestly and large, or show the outcome |
 | Isometric 3D people and abstract illustrations | | Real photography, typography, or a generated shader made for the brand |
 | Three equal feature cards with icon, title and two lines | | Fewer, bigger statements; a list; a single strong image |
-| Neon glow borders on dark cards | | A 1 px hairline with a subtle inner highlight |
+| Neon glow borders on dark cards | `glow` | A 1 px hairline with a subtle inner highlight |
+| Glass pill navigation on every site | | Plain text links, a side rail or a corner menu; glass only when something sits behind it |
 
 ## Structure
 

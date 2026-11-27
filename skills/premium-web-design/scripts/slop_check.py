@@ -35,7 +35,19 @@ RULES = {
     "placeholder": (6, 12, "Placeholder content",
                     "Replace lorem ipsum, placeholder images and John Doe with real content."),
     "blur-blob": (4, 8, "Blurred color blobs",
-                  "Floating blurred blobs are the stock AI background. Use one light source, grain, or a real visual."),
+                  "Floating blurred blobs are the stock AI background. Use grain, a real photo, render or shader."),
+    "glow": (5, 10, "Tinted glow",
+             "Accent-colored radial glows and neon shadows are the dark-mode AI default. Keep the base flat "
+             "and let light come from a photo, a render or a shader."),
+    "glow-dot": (6, 6, "Dot logo or glowing dot",
+                 "A colored dot with a halo next to the brand name is the stock AI logo. Use a wordmark with "
+                 "character: a distinctive face, custom lettering or a drawn mark."),
+    "particles": (6, 6, "Particle dust",
+                  "Random drifting dots or stars are filler, not atmosphere. Show a real visual subject, or a "
+                  "shader or scene with a specific form."),
+    "no-visual": (8, 8, "No visual subject",
+                  "The page has no image, video, SVG artwork or 3D scene. Premium sites show one real thing: "
+                  "a photo, a render, the product, a crafted wordmark or live data."),
     "decor-animation": (2, 6, "Bounce, ping or pulse decoration",
                         "Looping attention animations feel cheap. Animate on entry or interaction, once, with intent."),
     "template-sections": (6, 6, "Template section stack",
@@ -145,6 +157,53 @@ PLACEHOLDER = re.compile(
 )
 TW_BLOB = re.compile(r"\bblur-(?:2xl|3xl|\[\d{2,3}px\])")
 CSS_BLUR = re.compile(r"(?<![\w-])filter\s*:\s*blur\(\s*(\d+(?:\.\d+)?)(px|rem)", re.I)
+RADIAL_GRADIENT = re.compile(r"radial-gradient\(([^;{}]*)", re.I)
+ACCENT_VARIABLE = re.compile(r"var\(\s*--(?:accent|brand|primary|glow|highlight)[\w-]*", re.I)
+GLOW_SHADOW = re.compile(
+    r"(?:box-shadow|text-shadow)\s*:\s*(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+(\d+(?:\.\d+)?)px\s*(?:\d+(?:\.\d+)?px\s*)?"
+    r"((?:\([^()]*\)|[^,;{}()])*)"
+    r"|drop-shadow\(\s*0(?:px)?\s+0(?:px)?\s+(\d+(?:\.\d+)?)px\s*([^)]*)\)"
+    r"|\bshadow-\[0_0_(\d+)px_([^\]\s]+)\]",
+    re.I,
+)
+CSS_BLOCK = re.compile(r"\{([^{}]*)\}")
+ROUND = re.compile(r"border-radius\s*:\s*(?:50%|100%|9{3,4}px)", re.I)
+SMALL_SIZE = re.compile(r"(?<![\w-])(?:width|inline-size|height|block-size)\s*:\s*(?:[1-9]|1[0-4])px", re.I)
+HALO = re.compile(r"box-shadow\s*:\s*0(?:px)?\s+0(?:px)?\s", re.I)
+TW_DOT = re.compile(
+    r"(?=[^\"'`]*\brounded-full\b)(?=[^\"'`]*\b(?:size|w|h)-(?:1|1\.5|2|2\.5|3)\b)"
+    r"(?=[^\"'`]*(?:\bshadow-\[0_0|\banimate-(?:ping|pulse)\b))"
+)
+LOGO_DOT = re.compile(
+    r"<(?:a|div|span|header)\b[^>]*class(?:Name)?\s*=\s*[\"'][^\"']*\b(?:logo|brand|mark|wordmark)\b[^\"']*[\"'][^>]*>"
+    r"\s*<(i|span|b|em|div)\b(?:[^>]*\bclass(?:Name)?\s*=\s*[\"'][^\"']*\b(?:dot|pulse|orb|blip)\b[^\"']*[\"'])?[^>]*>\s*</\1>",
+    re.I,
+)
+PARTICLE_LIBRARY = re.compile(
+    r"tsparticles|particles\.js|particlesJS|react-particles"
+    r"|class(?:Name)?\s*=\s*[\"'][^\"']*\b(?:particles|particle-field|starfield)\b",
+    re.I,
+)
+CANVAS_2D = re.compile(r"getContext\(\s*[\"'`]2d[\"'`]", re.I)
+CANVAS_DRAW = re.compile(r"\.(?:arc|fillRect)\(")
+VISUAL_EVIDENCE = re.compile(
+    r"<(?:img|picture|video|model-viewer|iframe|Image|Canvas|Spline)\b"
+    r"|background(?:-image)?\s*:[^;{}]*url\((?!\s*[\"']?data:)"
+    r"|bg-\[url\((?!\s*[\"']?data:)"
+    r"|getContext\(\s*[\"'`](?:webgl2?|experimental-webgl)"
+    r"|from\s+[\"'](?:three|@react-three/fiber|@splinetool/[\w-]+|ogl|pixi\.js)[\"']"
+    r"|\bTHREE\.|lottie",
+)
+SVG_TAG = re.compile(r"<svg\b[^>]*>", re.I)
+SVG_ICON = re.compile(
+    r"viewBox\s*=\s*[\"']\s*0[\s,]+0[\s,]+(?:\d|[12]\d|3[0-2])[\s,]"
+    r"|\b(?:width|height)\s*=\s*[\"'{]?(?:\d|[12]\d|3[0-2])(?:px)?[\"'}]?(?![\d%.])"
+    r"|class(?:Name)?\s*=\s*[\"'][^\"']*\bicon",
+    re.I,
+)
+DATA_URI = re.compile(r"\"data:[^\"]*\"|'data:[^']*'|data:[\w/+.-]+(?:;[\w=-]+)*,[^\"')\s]*", re.I)
+PAGE_MARKUP = re.compile(r"<body[\s>]|<(?:main|section|header)\b", re.I)
+MARKUP_EXTENSIONS = {".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte", ".astro", ".mdx"}
 DECOR_ANIMATION = re.compile(
     r"\banimate-(?:bounce|ping|pulse)\b|animation(?:-name)?\s*:[^;{}]*\b(?:bounce|ping|pulse)\b", re.I
 )
@@ -244,16 +303,59 @@ def is_purple(red: int, green: int, blue: int) -> bool:
     return 235 <= hue * 360 <= 335 and saturation >= 0.35 and 0.2 <= lightness <= 0.85
 
 
+def is_tinted(red: int, green: int, blue: int) -> bool:
+    if max(red, green, blue) > 255:
+        return False
+    _, lightness, saturation = colorsys.rgb_to_hls(red / 255, green / 255, blue / 255)
+    return saturation >= 0.3 and 0.15 <= lightness <= 0.9
+
+
+def colors_in(text: str) -> list[tuple[int, int, int]]:
+    colors = [parse_hex(value) for value in HEX_COLOR.findall(text)]
+    colors += [(int(r), int(g), int(b)) for r, g, b in RGB_COLOR.findall(text)]
+    return colors
+
+
 def gradient_hits(line: str) -> list[str]:
     hits = [match.group(0) for match in TW_PURPLE.finditer(line)]
     hits += [match.group(0) for match in TW_ARBITRARY_STOP.finditer(line) if is_purple(*parse_hex(match.group(1)))]
     for match in CSS_GRADIENT.finditer(line):
         body = match.group(1)
-        colors = [parse_hex(value) for value in HEX_COLOR.findall(body)]
-        colors += [(int(r), int(g), int(b)) for r, g, b in RGB_COLOR.findall(body)]
-        if NAMED_PURPLE.search(body) or any(is_purple(*color) for color in colors):
+        if NAMED_PURPLE.search(body) or any(is_purple(*color) for color in colors_in(body)):
             hits.append(clip(match.group(0), 70))
     return hits
+
+
+def glow_hits(line: str) -> list[str]:
+    hits = []
+    for match in RADIAL_GRADIENT.finditer(line):
+        body = match.group(1)
+        colors = colors_in(body)
+        if NAMED_PURPLE.search(body) or any(is_purple(*color) for color in colors):
+            continue
+        if ACCENT_VARIABLE.search(body) or any(is_tinted(*color) for color in colors):
+            hits.append(clip(match.group(0), 70))
+    for match in GLOW_SHADOW.finditer(line):
+        blur = match.group(1) or match.group(3) or match.group(5)
+        tail = (match.group(2) or match.group(4) or match.group(6) or "").replace("_", " ")
+        if float(blur) >= 8 and (ACCENT_VARIABLE.search(tail) or any(is_tinted(*color) for color in colors_in(tail))):
+            hits.append(clip(match.group(0), 70))
+    return hits
+
+
+def tailwind_dot_hits(line: str) -> list[str]:
+    return ["small rounded-full dot with glow or pulse"] if TW_DOT.search(line) else []
+
+
+def has_visual_subject(text: str) -> bool:
+    text = DATA_URI.sub("data:", text)
+    if VISUAL_EVIDENCE.search(text):
+        return True
+    return any(not SVG_ICON.search(tag) for tag in SVG_TAG.findall(text))
+
+
+def line_of(text: str, index: int) -> int:
+    return text.count("\n", 0, index) + 1
 
 
 def blob_hits(line: str) -> list[str]:
@@ -280,6 +382,8 @@ LINE_RULES = (
     ("fake-proof", lambda line: [match.group(0) for match in FAKE_PROOF.finditer(line)], True),
     ("placeholder", lambda line: [match.group(0) for match in PLACEHOLDER.finditer(line)], False),
     ("blur-blob", blob_hits, False),
+    ("glow", glow_hits, False),
+    ("glow-dot", tailwind_dot_hits, True),
     ("decor-animation", lambda line: [match.group(0) for match in DECOR_ANIMATION.finditer(line)], False),
 )
 
@@ -373,6 +477,9 @@ def scan(targets: list[Path]) -> dict:
     headings = {}
     corpus = []
     font_sources = False
+    has_markup = False
+    has_visual = False
+    has_canvas = False
     for path in files:
         text = read_source(path)
         if text is None:
@@ -395,6 +502,28 @@ def scan(targets: list[Path]) -> dict:
         corpus.append(kept)
         for name, pattern in COUNTERS.items():
             counters[name] += len(pattern.findall(kept))
+        for match in CSS_BLOCK.finditer(text):
+            body = match.group(1)
+            if ROUND.search(body) and SMALL_SIZE.search(body) and HALO.search(body):
+                number = line_of(text, match.start())
+                if IGNORE_MARK not in lines[number - 1]:
+                    selector = text[text.rfind("\n", 0, match.start()) + 1:match.start()].strip()
+                    hits["glow-dot"].append({"path": shown, "line": number, "excerpt": clip(selector or "round dot with a halo")})
+        if not is_style:
+            for match in LOGO_DOT.finditer(text):
+                number = line_of(text, match.start())
+                if IGNORE_MARK not in lines[number - 1]:
+                    hits["glow-dot"].append({"path": shown, "line": number, "excerpt": clip(match.group(0))})
+            particle = PARTICLE_LIBRARY.search(text)
+            if not particle and "Math.random" in text and "requestAnimationFrame" in text and CANVAS_DRAW.search(text):
+                particle = CANVAS_2D.search(text)
+            if particle:
+                number = line_of(text, particle.start())
+                if IGNORE_MARK not in lines[number - 1]:
+                    hits["particles"].append({"path": shown, "line": number, "excerpt": clip(lines[number - 1])})
+        has_visual = has_visual or has_visual_subject(kept)
+        has_canvas = has_canvas or "<canvas" in kept.lower()
+        has_markup = has_markup or (path.suffix.lower() in MARKUP_EXTENSIONS and bool(PAGE_MARKUP.search(kept)))
         for match in HEADING.finditer(text):
             line_number = text.count("\n", 0, match.start()) + 1
             if IGNORE_MARK in lines[line_number - 1]:
@@ -408,6 +537,8 @@ def scan(targets: list[Path]) -> dict:
                 line_number = kept.count("\n", 0, first_match.start()) + 1
                 hits["cta-pair"].append({"path": shown, "line": line_number, "excerpt": "Get Started + Learn More"})
 
+    if has_markup and not has_visual and not (has_canvas and not hits["particles"]):
+        hits["no-visual"].append({"path": "", "line": 0, "excerpt": "no img, picture, video, svg artwork or 3D scene found"})
     if len(headings) >= 3:
         first = min(headings.values(), key=lambda item: (item["path"], item["line"]))
         hits["template-sections"].append({**first, "excerpt": ", ".join(sorted(headings))})
