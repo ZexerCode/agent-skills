@@ -16,6 +16,15 @@
       "skills": [
         "./skills/codex-delegate"
       ]
+    },
+    {
+      "name": "premium-web-design",
+      "description": "Build websites that look art-directed instead of AI-generated, with a checker for the usual AI design tells.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/premium-web-design"
+      ]
     }
   ]
 }

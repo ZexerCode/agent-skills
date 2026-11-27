@@ -3,3 +3,4 @@ __pycache__/
 .codex-delegate/
 .DS_Store
 Thumbs.db
+.claude/
