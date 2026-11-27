@@ -1,0 +1,21 @@
+{
+  "name": "zexercode-skills",
+  "owner": {
+    "name": "ZexerCode"
+  },
+  "metadata": {
+    "description": "Agent skills for Claude Code",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "codex-delegate",
+      "description": "Hand implementation work to the OpenAI Codex CLI as a sub-agent, then review and merge what it produces.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/codex-delegate"
+      ]
+    }
+  ]
+}
